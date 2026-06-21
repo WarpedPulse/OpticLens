@@ -1,0 +1,1506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+<meta name="theme-color" content="#1A2332" />
+<title>OpticLens</title>
+<style>
+:root{
+  --ink:#1A2332; --paper:#FAF7F2; --gold:#C19A4B; --gold-soft:#E8D9B5;
+  --slate:#5B6472; --red:#C1473D; --green-muted:#5C7A5C;
+  --line: rgba(26,35,50,0.12); --shadow: 0 8px 30px rgba(26,35,50,0.10);
+  --font-display: Georgia, 'Times New Roman', serif;
+  --font-body: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{background:var(--paper);color:var(--ink);font-family:var(--font-body);-webkit-font-smoothing:antialiased;min-height:100vh;overscroll-behavior:none;}
+.app{max-width:480px;margin:0 auto;min-height:100vh;background:var(--paper);position:relative;display:flex;flex-direction:column;}
+h1,h2,h3{font-family:var(--font-display);margin:0;letter-spacing:-0.01em;}
+button{font-family:var(--font-body);-webkit-tap-highlight-color:transparent;}
+a{color:inherit;text-decoration:none;}
+
+.strip{display:flex;height:6px;width:100%;flex-shrink:0;}
+.strip span{flex:1;}
+
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:18px 20px 10px;}
+.brand{display:flex;align-items:baseline;gap:8px;}
+.brand .mark{font-family:var(--font-display);font-weight:700;font-size:22px;}
+.icon-btn{background:none;border:1px solid var(--line);border-radius:10px;width:38px;height:38px;display:flex;align-items:center;justify-content:center;color:var(--ink);cursor:pointer;}
+
+.screen{display:none;flex:1;flex-direction:column;padding:0 20px 32px;animation:fade .25s ease;}
+.screen.active{display:flex;}
+@keyframes fade{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:translateY(0);}}
+
+/* ---------- ONBOARDING (full-screen, no tabbar) ---------- */
+#onboarding{position:fixed;inset:0;background:var(--ink);color:var(--paper);z-index:100;display:flex;flex-direction:column;max-width:480px;margin:0 auto;}
+.ob-slides{flex:1;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;}
+.ob-slides::-webkit-scrollbar{display:none;}
+.ob-slide{flex:0 0 100%;scroll-snap-align:start;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px 32px;text-align:center;}
+.ob-step{font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:var(--gold);margin-bottom:18px;}
+.ob-icon{width:88px;height:88px;border-radius:24px;display:flex;align-items:center;justify-content:center;margin-bottom:28px;}
+.ob-slide h2{font-size:26px;font-weight:600;color:var(--paper);margin-bottom:14px;}
+.ob-slide p{font-size:15px;color:rgba(250,247,242,0.7);line-height:1.6;max-width:300px;}
+.ob-dots{display:flex;justify-content:center;gap:7px;padding:18px 0;}
+.ob-dot{width:7px;height:7px;border-radius:50%;background:rgba(250,247,242,0.25);transition:all .25s ease;}
+.ob-dot.active{background:var(--gold);width:20px;border-radius:4px;}
+.ob-footer{padding:14px 24px calc(20px + env(safe-area-inset-bottom));}
+.ob-btn{width:100%;background:var(--gold);color:var(--ink);border:none;border-radius:14px;padding:16px;font-size:15px;font-weight:700;cursor:pointer;}
+.ob-skip{display:block;text-align:center;margin-top:12px;font-size:13px;color:rgba(250,247,242,0.55);cursor:pointer;background:none;border:none;width:100%;padding:6px;}
+
+/* ---------- shared ---------- */
+.hero{padding:24px 0 18px;}
+.hero h1{font-size:28px;font-weight:600;line-height:1.18;}
+.hero p{color:var(--slate);font-size:14.5px;line-height:1.5;margin-top:8px;max-width:340px;}
+
+.status-banner{margin-top:14px;border-radius:14px;padding:14px 16px;background:var(--ink);color:var(--paper);font-size:13px;line-height:1.5;}
+.status-banner b{color:var(--gold);font-family:var(--font-display);font-weight:600;}
+.status-banner.empty{background:white;border:1px dashed var(--line);color:var(--slate);}
+.status-banner.nudge{background:var(--gold-soft);border:1px solid var(--gold);color:var(--ink);display:flex;align-items:center;gap:12px;}
+.status-banner.nudge .nudge-text{flex:1;}
+.status-banner.nudge button{background:var(--ink);color:var(--paper);border:none;border-radius:10px;padding:9px 14px;font-size:12.5px;font-weight:700;cursor:pointer;white-space:nowrap;}
+
+.section-head{display:flex;align-items:center;gap:12px;padding:18px 0 6px;}
+.back-btn{background:none;border:none;cursor:pointer;color:var(--ink);display:flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;flex-shrink:0;}
+.back-btn:active{background:var(--line);}
+.section-head h2{font-size:20px;font-weight:600;}
+
+.progress-track{height:4px;background:var(--line);border-radius:4px;overflow:hidden;margin:14px 0 4px;}
+.progress-fill{height:100%;background:var(--gold);border-radius:4px;transition:width .3s ease;}
+.progress-label{font-size:12px;color:var(--slate);margin-bottom:10px;}
+
+.plate-wrap{display:flex;flex-direction:column;align-items:center;flex:1;justify-content:center;padding:10px 0;}
+.plate-question{margin-top:20px;font-size:14px;color:var(--slate);text-align:center;}
+
+.ref-swatch{width:140px;height:140px;border-radius:24px;box-shadow:var(--shadow);}
+
+.color-options-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:22px;width:100%;}
+.color-opt{
+  height:78px;border-radius:14px;border:1.5px solid var(--line);cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+}
+.color-opt:active{transform:scale(0.97);outline:2.5px solid var(--ink);}
+.color-opt.cant-see{
+  background:white !important;
+  flex-direction:column;gap:4px;
+}
+.color-opt.cant-see svg{color:var(--slate);}
+.color-opt.cant-see span{font-size:12.5px;font-weight:600;color:var(--slate);}
+
+.result-hero{text-align:center;padding:18px 0 8px;}
+.result-hero .tag{display:inline-block;font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:var(--slate);border:1px solid var(--line);padding:4px 10px;border-radius:20px;margin-bottom:14px;}
+.result-hero h2{font-size:26px;font-weight:600;}
+.result-hero .severity{color:var(--gold);font-family:var(--font-display);}
+.disclaimer{background:white;border:1px solid var(--line);border-radius:14px;padding:14px 16px;font-size:12.5px;color:var(--slate);line-height:1.5;margin-top:16px;}
+.disclaimer b{color:var(--ink);}
+.primary-btn{background:var(--ink);color:var(--paper);border:none;border-radius:14px;padding:16px;font-size:15px;font-weight:600;cursor:pointer;margin-top:18px;width:100%;}
+.primary-btn:active{opacity:0.85;}
+.ghost-btn{background:none;border:1px solid var(--line);color:var(--ink);border-radius:14px;padding:14px;font-size:14px;font-weight:600;cursor:pointer;margin-top:10px;width:100%;}
+
+.upload-zone{border:1.5px dashed var(--line);border-radius:18px;background:white;padding:36px 20px;text-align:center;margin-top:16px;cursor:pointer;}
+.upload-zone svg{color:var(--slate);margin-bottom:10px;}
+.upload-zone h3{font-size:15px;font-weight:600;margin-bottom:4px;}
+.upload-zone p{font-size:13px;color:var(--slate);margin:0;}
+input[type=file]{display:none;}
+
+.compare-wrap{position:relative;border-radius:18px;overflow:hidden;margin-top:14px;box-shadow:var(--shadow);background:#000;}
+.compare-wrap canvas{width:100%;display:block;}
+.boundary-overlay{position:absolute;top:0;left:0;width:100% !important;height:100%;pointer-events:none;}
+.compare-label{position:absolute;top:10px;font-size:11px;letter-spacing:0.05em;text-transform:uppercase;background:rgba(26,35,50,0.75);color:var(--paper);padding:4px 10px;border-radius:20px;}
+.compare-label.left{left:10px;}
+.compare-label.right{right:10px;}
+.slider-row{display:flex;align-items:center;gap:10px;margin-top:14px;}
+.slider-row input[type=range]{flex:1;accent-color:var(--gold);}
+.slider-row span{font-size:12px;color:var(--slate);width:60px;text-align:right;}
+
+.shade-list{display:flex;flex-direction:column;gap:8px;margin-top:16px;}
+.shade-item{display:flex;align-items:center;gap:12px;background:white;border:1px solid var(--line);border-radius:12px;padding:10px 12px;}
+.shade-item .dot{width:28px;height:28px;border-radius:50%;flex-shrink:0;border:1px solid rgba(0,0,0,0.08);}
+.shade-item .names{flex:1;}
+.shade-item .names .actual{font-size:13px;font-weight:600;}
+.shade-item .names .corrected{font-size:11.5px;color:var(--slate);}
+
+.save-row{display:flex;gap:10px;margin-top:18px;}
+.save-row .primary-btn, .save-row .ghost-btn{margin-top:0;}
+
+/* ---------- gallery ---------- */
+.gallery-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px;}
+.gallery-item{position:relative;border-radius:14px;overflow:hidden;background:white;border:1px solid var(--line);cursor:pointer;aspect-ratio:1;}
+.gallery-item img{width:100%;height:100%;object-fit:cover;display:block;}
+.gallery-item .fb-pill{position:absolute;bottom:6px;left:6px;font-size:10px;font-weight:700;padding:3px 8px;border-radius:20px;background:rgba(26,35,50,0.8);color:var(--paper);text-transform:uppercase;letter-spacing:0.03em;}
+.gallery-item .fb-pill.better{background:var(--green-muted);}
+.gallery-item .fb-pill.worse{background:var(--red);}
+.gallery-item .fb-pill.still-same{background:var(--red);}
+.gallery-empty{text-align:center;padding:50px 20px;color:var(--slate);}
+.gallery-empty svg{margin-bottom:14px;opacity:0.5;}
+.gallery-empty p{font-size:14px;line-height:1.5;max-width:260px;margin:0 auto;}
+
+.detail-compare{border-radius:18px;overflow:hidden;margin-top:16px;box-shadow:var(--shadow);}
+.detail-compare img{width:100%;display:block;}
+.detail-meta{font-size:12.5px;color:var(--slate);margin-top:10px;text-align:center;}
+
+.feedback-row{display:flex;gap:8px;margin-top:18px;}
+.fb-btn{flex:1;border:1.5px solid var(--line);background:white;border-radius:12px;padding:12px 6px;font-size:13px;font-weight:600;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:5px;}
+.fb-btn:active{transform:scale(0.97);}
+.fb-btn.selected{border-color:var(--gold);background:var(--gold-soft);}
+.fb-toast{text-align:center;font-size:12.5px;color:var(--green-muted);margin-top:10px;min-height:16px;font-weight:600;}
+.danger-link-btn{
+  display:block;width:100%;text-align:center;background:none;border:none;
+  color:var(--red);font-size:12.5px;font-weight:600;text-decoration:underline;
+  cursor:pointer;margin-top:10px;padding:4px;
+}
+
+.profile-row{display:flex;justify-content:space-between;align-items:center;padding:14px 0;border-bottom:1px solid var(--line);}
+.profile-row:last-child{border-bottom:none;}
+.profile-row .label{font-size:14px;color:var(--slate);}
+.profile-row .value{font-size:14px;font-weight:600;text-align:right;}
+.learn-note{background:white;border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:18px;font-size:13px;color:var(--slate);line-height:1.6;}
+.learn-note b{color:var(--ink);}
+.danger-btn{background:none;border:1px solid rgba(193,71,61,0.35);color:var(--red);border-radius:14px;padding:13px;font-size:14px;font-weight:600;cursor:pointer;margin-top:24px;width:100%;}
+
+.tabbar{display:flex;border-top:1px solid var(--line);background:var(--paper);padding:8px 10px calc(8px + env(safe-area-inset-bottom));position:sticky;bottom:0;}
+.tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;background:none;border:none;padding:6px 0;color:var(--slate);cursor:pointer;font-size:11px;font-weight:600;position:relative;}
+.tab.active{color:var(--ink);}
+.tab .badge{position:absolute;top:0;right:calc(50% - 18px);width:8px;height:8px;border-radius:50%;background:var(--red);}
+
+.hidden{display:none !important;}
+@media (prefers-reduced-motion: reduce){.screen{animation:none;}}
+</style>
+</head>
+<body>
+
+<!-- ============ ONBOARDING ============ -->
+<div id="onboarding">
+  <div class="ob-slides" id="ob-slides">
+    <div class="ob-slide">
+      <span class="ob-step">1 of 4</span>
+      <div class="ob-icon" style="background:linear-gradient(135deg,#C1473D,#5C7A5C);">
+        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#FAF7F2" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18"/></svg>
+      </div>
+      <h2>See color, your way</h2>
+      <p>OpticLens is built for people with color vision deficiency. It learns how you see, then adjusts photos so detail that's normally hidden becomes visible.</p>
+    </div>
+    <div class="ob-slide">
+      <span class="ob-step">2 of 4</span>
+      <div class="ob-icon" style="background:var(--gold);">
+        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#1A2332" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+      </div>
+      <h2>Convert any photo</h2>
+      <p>Take or upload a photo and OpticLens shifts its colors toward shades you can tell apart, with a slider to compare before and after.</p>
+    </div>
+    <div class="ob-slide">
+      <span class="ob-step">3 of 4</span>
+      <div class="ob-icon" style="background:#3D5A80;">
+        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#FAF7F2" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v4l3 3"/></svg>
+      </div>
+      <h2>A short test, weekly</h2>
+      <p>You'll see a color, then pick which option matches it. OpticLens will check in once a week for your first 3 weeks to sharpen its accuracy — after that, retake it anytime you like.</p>
+    </div>
+    <div class="ob-slide">
+      <span class="ob-step">4 of 4</span>
+      <div class="ob-icon" style="background:var(--ink);">
+        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#FAF7F2" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+      </div>
+      <h2>Every photo, saved</h2>
+      <p>Every conversion is kept in your gallery. Revisit any of them anytime and tell OpticLens whether it helped — that feedback keeps tuning your results.</p>
+    </div>
+  </div>
+  <div class="ob-dots" id="ob-dots"></div>
+  <div class="ob-footer">
+    <button class="ob-btn" id="ob-next-btn" onclick="obNext()">Continue</button>
+    <button class="ob-skip" onclick="obFinish()">Skip intro</button>
+  </div>
+</div>
+
+<div class="app" id="app">
+  <div class="strip" id="strip"></div>
+
+  <div class="topbar">
+    <div class="brand"><span class="mark">OpticLens</span></div>
+    <button class="icon-btn" onclick="goTo('profile')" aria-label="Profile">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.5-7 8-7s8 3 8 7"/></svg>
+    </button>
+  </div>
+
+  <!-- ============ CONVERT (home tab) ============ -->
+  <div class="screen active" id="screen-convert">
+    <div class="hero">
+      <h1>Image conversion</h1>
+      <p>Pick a photo and see it shifted toward colors you can tell apart.</p>
+    </div>
+
+    <div id="convert-status"></div>
+
+    <div class="upload-zone" id="upload-zone" onclick="document.getElementById('file-input').click()">
+      <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+      <h3>Choose or take a photo</h3>
+      <p>JPG or PNG, from your camera or gallery</p>
+    </div>
+    <input type="file" id="file-input" accept="image/*" capture="environment" />
+
+    <div id="convert-result" class="hidden">
+      <div class="compare-wrap">
+        <canvas id="canvas-display"></canvas>
+        <canvas id="canvas-boundary" class="boundary-overlay hidden"></canvas>
+        <span class="compare-label left">Original</span>
+        <span class="compare-label right">Adjusted</span>
+      </div>
+      <div class="slider-row">
+        <span>Original</span>
+        <input type="range" id="blend-slider" min="0" max="100" value="100" />
+        <span>Adjusted</span>
+      </div>
+
+      <button class="ghost-btn" id="boundary-toggle-btn" onclick="toggleBoundaries()" style="margin-top:14px;">Hide color boundaries</button>
+      <p style="font-size:12px;color:var(--slate);margin-top:8px;line-height:1.5;">Boundaries are traced automatically — both color changes and shading-only seams between identically colored objects — and each side is labeled.</p>
+
+      <h3 style="font-size:15px;margin-top:20px;margin-bottom:2px;">Shades in this photo</h3>
+      <p style="font-size:12.5px;color:var(--slate);margin-top:2px;">Actual color, and the shade it's shifted to for you.</p>
+      <div class="shade-list" id="shade-list"></div>
+
+      <h3 style="font-size:15px;margin-top:22px;margin-bottom:8px;">Did this help?</h3>
+      <div class="feedback-row">
+        <button class="fb-btn" data-fb="worse" onclick="giveConvertFeedback('worse')">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01"/><circle cx="12" cy="12" r="9"/></svg>
+          Worse
+        </button>
+        <button class="fb-btn" data-fb="same" onclick="giveConvertFeedback('same')">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 14h8M9 9h.01M15 9h.01"/><circle cx="12" cy="12" r="9"/></svg>
+          No change
+        </button>
+        <button class="fb-btn" data-fb="better" onclick="giveConvertFeedback('better')">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 9s1.5-2 4-2 4 2 4 2M9 15h.01M15 15h.01"/><circle cx="12" cy="12" r="9"/></svg>
+          Better
+        </button>
+      </div>
+      <button class="danger-link-btn" onclick="giveConvertFeedback('still-same')">The separated colors still look identical to me</button>
+      <p class="fb-toast" id="convert-fb-toast"></p>
+
+      <div class="save-row">
+        <button class="primary-btn" style="flex:1;" onclick="saveToGallery()">Save to gallery</button>
+        <button class="ghost-btn" style="flex:1;" onclick="resetConvert()">New photo</button>
+      </div>
+      <p class="fb-toast" id="save-toast"></p>
+    </div>
+  </div>
+
+  <!-- ============ TEST tab ============ -->
+  <div class="screen" id="screen-test">
+    <div class="hero" id="test-intro-hero">
+      <h1>Color test</h1>
+      <p>A few quick questions, then 10 color matches. Sharpens how OpticLens corrects your photos.</p>
+    </div>
+
+    <div id="test-status"></div>
+
+    <div id="test-start-wrap">
+      <button class="primary-btn" onclick="beginTestRun()">Start test</button>
+    </div>
+
+    <div id="test-survey-wrap" class="hidden" style="flex:1;display:flex;flex-direction:column;">
+      <div class="progress-track"><div class="progress-fill" id="survey-progress"></div></div>
+      <div class="progress-label" id="survey-progress-label">Question 1 of 3</div>
+      <div class="plate-wrap" style="justify-content:flex-start;padding-top:24px;">
+        <p class="plate-question" id="survey-question" style="margin-top:0;font-size:17px;color:var(--ink);font-weight:600;max-width:320px;"></p>
+        <div class="options-grid" id="survey-options" style="margin-top:24px;"></div>
+      </div>
+    </div>
+
+    <div id="test-run-wrap" class="hidden" style="flex:1;display:flex;flex-direction:column;">
+      <div class="progress-track"><div class="progress-fill" id="test-progress"></div></div>
+      <div class="progress-label" id="test-progress-label">Question 1 of 10</div>
+      <div class="plate-wrap">
+        <div class="ref-swatch" id="ref-swatch"></div>
+        <p class="plate-question">Which one matches this color?</p>
+        <div class="color-options-grid" id="plate-options"></div>
+      </div>
+    </div>
+
+    <div id="test-result-wrap" class="hidden">
+      <div class="result-hero">
+        <span class="tag">Screening estimate</span>
+        <h2 id="result-type">—</h2>
+        <p style="color:var(--slate);font-size:14px;margin-top:6px;">Severity: <span class="severity" id="result-severity">—</span></p>
+        <p style="color:var(--slate);font-size:14px;margin-top:4px;"><span class="severity" id="result-class">—</span></p>
+      </div>
+      <div class="disclaimer">
+        <b>This is not a medical diagnosis.</b> It's a quick on-device screening, meant to set a starting point for photo correction. For a clinical diagnosis, see an eye care professional.
+      </div>
+      <button class="primary-btn" onclick="goTo('convert')">Go convert a photo</button>
+    </div>
+  </div>
+
+
+  <!-- ============ GALLERY tab (Image Feedback) ============ -->
+  <div class="screen" id="screen-gallery">
+    <div class="hero">
+      <h1>Image feedback</h1>
+      <p>Every photo you've converted. Tap one to revisit it and tell OpticLens how it did.</p>
+    </div>
+    <div id="gallery-content"></div>
+  </div>
+
+  <!-- ============ GALLERY DETAIL (sub-screen of gallery) ============ -->
+  <div class="screen" id="screen-detail">
+    <div class="section-head">
+      <button class="back-btn" onclick="goTo('gallery')">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>
+      </button>
+      <h2>Photo detail</h2>
+    </div>
+    <div class="detail-compare"><img id="detail-img" /></div>
+    <p class="detail-meta" id="detail-meta"></p>
+
+    <h3 style="font-size:15px;margin-top:20px;margin-bottom:8px;">Did this help?</h3>
+    <div class="feedback-row" id="detail-feedback-row">
+      <button class="fb-btn" data-fb="worse" onclick="giveDetailFeedback('worse')">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01"/><circle cx="12" cy="12" r="9"/></svg>
+        Worse
+      </button>
+      <button class="fb-btn" data-fb="same" onclick="giveDetailFeedback('same')">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 14h8M9 9h.01M15 9h.01"/><circle cx="12" cy="12" r="9"/></svg>
+        No change
+      </button>
+      <button class="fb-btn" data-fb="better" onclick="giveDetailFeedback('better')">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 9s1.5-2 4-2 4 2 4 2M9 15h.01M15 15h.01"/><circle cx="12" cy="12" r="9"/></svg>
+        Better
+      </button>
+    </div>
+    <button class="danger-link-btn" onclick="giveDetailFeedback('still-same')">The separated colors still look identical to me</button>
+    <p class="fb-toast" id="detail-fb-toast"></p>
+    <button class="danger-btn" onclick="deleteFromGallery()">Remove from gallery</button>
+  </div>
+
+  <!-- ============ PROFILE ============ -->
+  <div class="screen" id="screen-profile">
+    <div class="section-head">
+      <button class="back-btn" onclick="goTo('convert')">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>
+      </button>
+      <h2>Your profile</h2>
+    </div>
+    <div id="profile-content"></div>
+    <div class="learn-note">
+      <b>How this gets better over time.</b> Weekly tests (your first 3 weeks) and every "better"/"worse" rating in your gallery nudge the correction strength for your profile. Everything is calculated and stored only on this device — nothing is uploaded anywhere.
+    </div>
+    <button class="danger-btn" onclick="resetProfile()">Reset profile, tests &amp; gallery</button>
+  </div>
+
+  <!-- ============ TAB BAR ============ -->
+  <div class="tabbar">
+    <button class="tab active" id="tab-convert" onclick="goTo('convert')">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+      Convert
+    </button>
+    <button class="tab" id="tab-test" onclick="goTo('test')">
+      <span class="badge hidden" id="test-badge"></span>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v4l3 3"/></svg>
+      Test
+    </button>
+    <button class="tab" id="tab-gallery" onclick="goTo('gallery')">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+      Feedback
+    </button>
+  </div>
+</div>
+
+<script>
+/* =========================================================
+   OpticLens
+   All data stored locally via localStorage. No network calls.
+   ========================================================= */
+
+const STORAGE_KEY = 'hue_profile_v2';
+const WEEK_MS = 7*24*60*60*1000;
+
+function defaultProfile(){
+  return {
+    onboarded: false,
+    hasTaken: false,
+    type: 'red-green',
+    severity: 'moderate',
+    visionClass: 'color-weak', // 'colorblind' | 'color-weak' | 'none'
+    strength: 0.6,
+    score: null,
+    feedbackCount: 0,
+    betterCount: 0,
+    worseCount: 0,
+    testHistory: [],        // [{date, type, severity}]
+    weeklyTestsTaken: 0,    // counts toward the first 3 mandatory weekly nudges
+    lastTestDate: null,     // ISO date of most recent test (any kind)
+    nextWeeklyDue: null,    // ISO date when next weekly nudge should show
+    gallery: []             // [{id, date, original, corrected, feedback}]
+  };
+}
+
+function loadProfile(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(!raw) return defaultProfile();
+    return Object.assign(defaultProfile(), JSON.parse(raw));
+  }catch(e){ return defaultProfile(); }
+}
+function saveProfile(p){ localStorage.setItem(STORAGE_KEY, JSON.stringify(p)); }
+
+let profile = loadProfile();
+
+/* ---------------------------------------------------------
+   ONBOARDING
+--------------------------------------------------------- */
+let obIndex = 0;
+const OB_SLIDES = 4;
+
+function initOnboarding(){
+  if(profile.onboarded){
+    document.getElementById('onboarding').classList.add('hidden');
+    return;
+  }
+  const dots = document.getElementById('ob-dots');
+  dots.innerHTML = '';
+  for(let i=0;i<OB_SLIDES;i++){
+    const d = document.createElement('div');
+    d.className = 'ob-dot'+(i===0?' active':'');
+    dots.appendChild(d);
+  }
+  // Swipe support: only updates dots/button label to match the user's
+  // swipe position. Does NOT call scrollTo itself, so it never fights
+  // with the button-driven obNext() path below.
+  const slidesEl = document.getElementById('ob-slides');
+  let scrollDebounce;
+  slidesEl.addEventListener('scroll', ()=>{
+    clearTimeout(scrollDebounce);
+    scrollDebounce = setTimeout(()=>{
+      const idx = Math.round(slidesEl.scrollLeft/slidesEl.clientWidth);
+      obIndex = idx;
+      document.querySelectorAll('.ob-dot').forEach((d,i)=>d.classList.toggle('active', i===idx));
+      document.getElementById('ob-next-btn').textContent = (idx===OB_SLIDES-1) ? "Let's go" : 'Continue';
+    }, 80);
+  });
+}
+
+function setObIndex(i){
+  obIndex = i;
+  document.querySelectorAll('.ob-dot').forEach((d,idx)=>d.classList.toggle('active', idx===i));
+  document.getElementById('ob-next-btn').textContent = (i===OB_SLIDES-1) ? "Let's go" : 'Continue';
+}
+
+function obNext(){
+  if(obIndex >= OB_SLIDES-1){ obFinish(); return; }
+  const nextIndex = obIndex+1;
+  const slidesEl = document.getElementById('ob-slides');
+  setObIndex(nextIndex); // update UI immediately — don't wait on scroll completing
+  slidesEl.scrollTo({left: slidesEl.clientWidth*nextIndex, behavior:'smooth'});
+}
+
+function obFinish(){
+  profile.onboarded = true;
+  saveProfile(profile);
+  document.getElementById('onboarding').classList.add('hidden');
+  // First-time flow: straight into the test after intro
+  goTo('test');
+}
+
+/* ---------------------------------------------------------
+   Navigation
+--------------------------------------------------------- */
+function goTo(screenName){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('screen-'+screenName).classList.add('active');
+
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  const tabMap = {convert:'tab-convert', test:'tab-test', gallery:'tab-gallery', detail:'tab-gallery'};
+  const tabId = tabMap[screenName];
+  if(tabId) document.getElementById(tabId).classList.add('active');
+
+  if(screenName === 'test') renderTestEntry();
+  if(screenName === 'convert') renderConvertStatus();
+  if(screenName === 'gallery') renderGallery();
+  if(screenName === 'profile') renderProfile();
+
+  window.scrollTo(0,0);
+}
+
+/* ---------------------------------------------------------
+   Signature strip motif
+--------------------------------------------------------- */
+function renderStrip(){
+  const strip = document.getElementById('strip');
+  const baseColors = ['#C1473D','#D98032','#C19A4B','#8FA661','#5C7A5C','#4A7A8C','#3D5A80','#5B5A8C'];
+  strip.innerHTML = '';
+  baseColors.forEach(hex=>{
+    const span = document.createElement('span');
+    const shifted = profile.hasTaken ? daltonizeHex(hex, profile.type, profile.strength) : hex;
+    span.style.background = shifted;
+    strip.appendChild(span);
+  });
+}
+
+function typeLabel(type){
+  if(type === 'red-green') return 'Red–green deficiency';
+  if(type === 'blue-yellow') return 'Blue–yellow deficiency';
+  return 'Typical color vision';
+}
+function severityLabel(sev){ return sev.charAt(0).toUpperCase()+sev.slice(1); }
+
+/* ===========================================================
+   WEEKLY NUDGE LOGIC
+   - First test ever (post-onboarding) sets lastTestDate + nextWeeklyDue (+7d).
+   - While weeklyTestsTaken < 3: if now >= nextWeeklyDue, show a nudge
+     banner on Convert + Test tabs, and a badge dot on the Test tab.
+   - Taking ANY test while a nudge is due counts as fulfilling that
+     week's nudge, advances weeklyTestsTaken, and reschedules +7d
+     (until weeklyTestsTaken reaches 3, after which nudging stops).
+   - Taking a test voluntarily when no nudge is due just refines
+     accuracy — it does not consume a "weekly" slot.
+=========================================================== */
+function isWeeklyNudgeDue(){
+  if(profile.weeklyTestsTaken >= 3) return false;
+  if(!profile.nextWeeklyDue) return false;
+  return new Date() >= new Date(profile.nextWeeklyDue);
+}
+
+function scheduleNextWeekly(){
+  profile.nextWeeklyDue = new Date(Date.now()+WEEK_MS).toISOString();
+}
+
+function updateTestBadge(){
+  const badge = document.getElementById('test-badge');
+  badge.classList.toggle('hidden', !isWeeklyNudgeDue());
+}
+
+/* ===========================================================
+   CONVERT TAB
+=========================================================== */
+function renderConvertStatus(){
+  const el = document.getElementById('convert-status');
+  updateTestBadge();
+
+  if(isWeeklyNudgeDue()){
+    el.innerHTML = `<div class="status-banner nudge">
+      <span class="nudge-text"><b>Weekly check-in ready</b> — a quick retest (${profile.weeklyTestsTaken+1} of 3) helps sharpen your results.</span>
+      <button onclick="goTo('test')">Take it</button>
+    </div>`;
+    return;
+  }
+  if(profile.hasTaken){
+    el.innerHTML = `<div class="status-banner">
+      Tuned for: <b>${typeLabel(profile.type)} · ${severityLabel(profile.severity)}</b>
+    </div>`;
+  } else {
+    el.innerHTML = `<div class="status-banner empty">No test taken yet — using a general adjustment. Visit the Test tab anytime.</div>`;
+  }
+}
+
+let loadedImage = null;
+let originalImageData = null;
+let correctedImageData = null;
+let displayCanvas = null;
+
+document.getElementById('file-input').addEventListener('change', function(e){
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = function(ev){
+    const img = new Image();
+    img.onload = function(){ loadedImage = img; processImage(img); };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+});
+
+function processImage(img){
+  document.getElementById('upload-zone').classList.add('hidden');
+  document.getElementById('convert-result').classList.remove('hidden');
+  document.getElementById('save-toast').textContent = '';
+  document.getElementById('convert-fb-toast').textContent = '';
+  document.querySelectorAll('#convert-result .fb-btn').forEach(b=>b.classList.remove('selected'));
+
+  const canvas = document.getElementById('canvas-display');
+  displayCanvas = canvas;
+  const maxW = 440;
+  const scale = Math.min(1, maxW/img.width);
+  canvas.width = img.width*scale;
+  canvas.height = img.height*scale;
+
+  const boundaryCanvas = document.getElementById('canvas-boundary');
+  boundaryCanvas.width = canvas.width;
+  boundaryCanvas.height = canvas.height;
+
+  const ctx = canvas.getContext('2d');
+  ctx.drawImage(img,0,0,canvas.width,canvas.height);
+  originalImageData = ctx.getImageData(0,0,canvas.width,canvas.height);
+
+  const type = profile.hasTaken ? profile.type : 'red-green';
+  const strength = profile.hasTaken ? profile.strength : 0.6;
+
+  const clone = new ImageData(new Uint8ClampedArray(originalImageData.data), originalImageData.width, originalImageData.height);
+  correctedImageData = daltonizeImageData(clone, type, strength);
+  ctx.putImageData(correctedImageData,0,0);
+
+  document.getElementById('blend-slider').value = 100;
+  renderShadeList(originalImageData, type, strength);
+
+  // Boundary lines are on by default for every conversion — the whole point
+  // is catching color splits the person might not notice on their own.
+  boundariesShown = true;
+  drawBoundaryOverlay();
+  boundaryCanvas.classList.remove('hidden');
+  document.getElementById('boundary-toggle-btn').textContent = 'Hide color boundaries';
+}
+
+document.getElementById('blend-slider').addEventListener('input', function(e){
+  if(!originalImageData || !correctedImageData) return;
+  const t = e.target.value/100;
+  const ctx = displayCanvas.getContext('2d');
+  const blended = new ImageData(originalImageData.width, originalImageData.height);
+  const o = originalImageData.data, c = correctedImageData.data, out = blended.data;
+  for(let i=0;i<o.length;i+=4){
+    out[i]   = o[i]   + (c[i]-o[i])*t;
+    out[i+1] = o[i+1] + (c[i+1]-o[i+1])*t;
+    out[i+2] = o[i+2] + (c[i+2]-o[i+2])*t;
+    out[i+3] = 255;
+  }
+  ctx.putImageData(blended,0,0);
+});
+
+function resetConvert(){
+  loadedImage = null; originalImageData = null; correctedImageData = null;
+  boundariesShown = false;
+  document.getElementById('upload-zone').classList.remove('hidden');
+  document.getElementById('convert-result').classList.add('hidden');
+  document.getElementById('canvas-boundary').classList.add('hidden');
+  document.getElementById('file-input').value = '';
+}
+
+/* ---------------------------------------------------------
+   BOUNDARY DETECTION
+   Finds edges where COLOR meaningfully changes (not just
+   brightness/texture), so it catches cases a normal edge
+   detector would miss: e.g. a red "6" on a red background
+   where brightness is nearly identical but hue differs just
+   enough to matter for a colorblind/color-weak viewer.
+   Approach: for each pixel, compare to its right + bottom
+   neighbor using perceptual color distance (weighted RGB
+   distance). If the distance crosses a threshold, mark it
+   as a boundary pixel. Threshold is intentionally tuned
+   to ignore small lighting/texture noise and only catch
+   real color-region changes.
+--------------------------------------------------------- */
+let boundariesShown = false;
+
+function colorDistance(r1,g1,b1,r2,g2,b2){
+  // Weighted toward green (matches human luminance sensitivity) so
+  // brightness-only differences don't dominate as much as hue differences.
+  const dr=r1-r2, dg=g1-g2, db=b1-b2;
+  return Math.sqrt(dr*dr*0.3 + dg*dg*0.45 + db*db*0.25);
+}
+
+// Perceptual luminance (brightness), ignoring hue entirely.
+function luminance(r,g,b){
+  return 0.299*r + 0.587*g + 0.114*b;
+}
+
+// Hue angle in degrees (0-360), ignoring saturation/value. Two identically
+// "colored" surfaces under different lighting/shading keep the same hue
+// even though their RGB values, saturation, and luminance all shift — so
+// comparing hue directly is what actually separates "real color change"
+// from "same color, just shaded differently."
+function hueAngle(r,g,b){
+  r/=255; g/=255; b/=255;
+  const max = Math.max(r,g,b), min = Math.min(r,g,b);
+  const delta = max-min;
+  if(delta === 0) return null; // gray/black/white — hue is undefined
+  let h;
+  if(max === r) h = ((g-b)/delta) % 6;
+  else if(max === g) h = (b-r)/delta + 2;
+  else h = (r-g)/delta + 4;
+  h *= 60;
+  if(h < 0) h += 360;
+  return h;
+}
+
+function hueDistance(r1,g1,b1,r2,g2,b2){
+  const h1 = hueAngle(r1,g1,b1), h2 = hueAngle(r2,g2,b2);
+  if(h1 === null || h2 === null) return 0; // can't compare hue against gray/black/white meaningfully here
+  let diff = Math.abs(h1-h2);
+  if(diff > 180) diff = 360-diff; // shortest angular distance
+  return diff;
+}
+
+// Threshold tuned to catch genuine subtle color-region changes (e.g. a
+// slightly different red hidden in a red background). The cluster filter
+// below — keeping only edge pixels with neighboring edge pixels nearby —
+// is what actually protects against camera grain/noise, since real
+// boundaries form continuous traced lines while noise speckles are
+// isolated, so this threshold can stay low without false-triggering on
+// ordinary photo grain.
+//
+// hueThreshold (degrees) decides COLOR vs BRIGHTNESS classification: if hue
+// shifts meaningfully, it's a real color change. If hue barely moves but
+// luminance shifts a lot, it's the same surface color under different
+// shading — e.g. two stacked identical objects with a shadow seam.
+function detectBoundaries(imageData, colorThreshold=10, brightnessThreshold=13, hueThreshold=5){
+  const {data, width, height} = imageData;
+  const rawColorEdges = new Set();
+  const rawBrightEdges = new Set();
+
+  // Glare guard: real photos often have a blown-out highlight spot where
+  // light reflects directly off a surface. That's a lighting artifact, not
+  // a real object boundary — a pixel counts as "glare" if it's both very
+  // bright and very desaturated (close to white), regardless of the
+  // surface's actual color.
+  function isGlare(r,g,b){
+    const lum = luminance(r,g,b);
+    const maxc = Math.max(r,g,b), minc = Math.min(r,g,b);
+    const sat = maxc === 0 ? 0 : (maxc-minc)/maxc;
+    return lum > 235 && sat < 0.18;
+  }
+
+  for(let y=0; y<height-1; y++){
+    for(let x=0; x<width-1; x++){
+      const idx = (y*width+x)*4;
+      const r=data[idx], g=data[idx+1], b=data[idx+2];
+      const lum = luminance(r,g,b);
+
+      const idxRight = (y*width+(x+1))*4;
+      const rR=data[idxRight], rG=data[idxRight+1], rB=data[idxRight+2];
+      const idxDown = ((y+1)*width+x)*4;
+      const dR=data[idxDown], dG=data[idxDown+1], dB=data[idxDown+2];
+
+      // Skip entirely if either side of either comparison is a glare pixel —
+      // prevents lighting highlights from being read as real boundaries.
+      const rightIsGlare = isGlare(r,g,b) || isGlare(rR,rG,rB);
+      const downIsGlare = isGlare(r,g,b) || isGlare(dR,dG,dB);
+
+      const colorDistRight = colorDistance(r,g,b, rR,rG,rB);
+      const colorDistDown = colorDistance(r,g,b, dR,dG,dB);
+      const hueDiffRight = hueDistance(r,g,b, rR,rG,rB);
+      const hueDiffDown = hueDistance(r,g,b, dR,dG,dB);
+      const lumDistRight = Math.abs(lum - luminance(rR,rG,rB));
+      const lumDistDown = Math.abs(lum - luminance(dR,dG,dB));
+
+      // Color edge: a real hue shift, checked independently of brightness.
+      const isColorEdge =
+        (!rightIsGlare && colorDistRight > colorThreshold && hueDiffRight > hueThreshold) ||
+        (!downIsGlare && colorDistDown > colorThreshold && hueDiffDown > hueThreshold);
+
+      if(isColorEdge){
+        rawColorEdges.add(x+','+y);
+        continue; // already classified — don't also check brightness for this pixel
+      }
+
+      // Brightness edge: a same-hue luminance shift, checked independently
+      // of the color threshold so subtle real-world rim shading (which often
+      // has low colorDistance) still gets caught.
+      const isBrightEdge =
+        (!rightIsGlare && lumDistRight > brightnessThreshold && hueDiffRight <= hueThreshold) ||
+        (!downIsGlare && lumDistDown > brightnessThreshold && hueDiffDown <= hueThreshold);
+
+      if(isBrightEdge){
+        rawBrightEdges.add(x+','+y);
+      }
+    }
+  }
+
+  function clusterFilter(rawSet){
+    const kept = [];
+    rawSet.forEach(key=>{
+      const [x,y] = key.split(',').map(Number);
+      let neighborCount = 0;
+      for(let dx=-1; dx<=1; dx++){
+        for(let dy=-1; dy<=1; dy++){
+          if(dx===0 && dy===0) continue;
+          if(rawSet.has((x+dx)+','+(y+dy))) neighborCount++;
+        }
+      }
+      if(neighborCount >= 2) kept.push([x,y]);
+    });
+    return kept;
+  }
+
+  return {
+    colorEdges: clusterFilter(rawColorEdges),
+    brightnessEdges: clusterFilter(rawBrightEdges)
+  };
+}
+
+// Groups edge pixels into a few representative regions so we can label
+// each side rather than just drawing raw noisy pixel dots.
+function sampleRegionColors(imageData, gridSize=4){
+  const {data, width, height} = imageData;
+  const regions = [];
+  for(let ry=0; ry<gridSize; ry++){
+    for(let rx=0; rx<gridSize; rx++){
+      const px = Math.floor((rx+0.5)*width/gridSize);
+      const py = Math.floor((ry+0.5)*height/gridSize);
+      const idx = (py*width+px)*4;
+      regions.push({x:px, y:py, r:data[idx], g:data[idx+1], b:data[idx+2]});
+    }
+  }
+  return regions;
+}
+
+function drawBoundaryOverlay(){
+  const overlay = document.getElementById('canvas-boundary');
+  const octx = overlay.getContext('2d');
+  octx.clearRect(0,0,overlay.width,overlay.height);
+
+  const {colorEdges, brightnessEdges} = detectBoundaries(originalImageData);
+
+  // Color edges: white/black double-stroke dashes — reads on any background.
+  colorEdges.forEach(([x,y])=>{
+    octx.fillStyle = 'rgba(255,255,255,0.9)';
+    octx.fillRect(x-0.5,y-0.5,2,2);
+    octx.fillStyle = 'rgba(0,0,0,0.9)';
+    octx.fillRect(x,y,1,1);
+  });
+
+  // Brightness-only edges (e.g. two identically colored objects stacked,
+  // with just a shading seam between them): drawn in gold so it reads as
+  // a distinct kind of boundary from an actual color change.
+  brightnessEdges.forEach(([x,y])=>{
+    octx.fillStyle = 'rgba(193,154,75,0.95)'; // var(--gold)
+    octx.fillRect(x-0.5,y-0.5,2,2);
+  });
+
+  // Label a handful of representative regions with their real color name.
+  const regions = sampleRegionColors(originalImageData, 3);
+  const seen = new Set();
+  octx.font = "600 11px -apple-system, sans-serif";
+  regions.forEach(reg=>{
+    const name = nearestShadeName(reg.r, reg.g, reg.b);
+    if(seen.has(name)) return; // avoid stacking duplicate labels
+    seen.add(name);
+
+    const textWidth = octx.measureText(name).width;
+    octx.fillStyle = 'rgba(26,35,50,0.82)';
+    octx.fillRect(reg.x-textWidth/2-5, reg.y-9, textWidth+10, 18);
+    octx.fillStyle = '#FAF7F2';
+    octx.textAlign = 'center';
+    octx.textBaseline = 'middle';
+    octx.fillText(name, reg.x, reg.y);
+  });
+
+  // Small legend in the corner, only when both edge types are present —
+  // otherwise it's just visual noise for a single-type result.
+  if(colorEdges.length && brightnessEdges.length){
+    const legendY = overlay.height - 16;
+    octx.font = "600 9.5px -apple-system, sans-serif";
+    octx.textAlign = 'left';
+    octx.fillStyle = 'rgba(0,0,0,0.85)';
+    octx.fillRect(2,2,9,9);
+    octx.fillStyle = '#FAF7F2';
+    octx.fillText('Color change', 14, 7);
+    octx.fillStyle = 'rgba(193,154,75,0.95)';
+    octx.fillRect(2, legendY, 9, 9);
+    octx.fillStyle = 'rgba(26,35,50,0.9)';
+    octx.fillText('Shading only, same color', 14, legendY+5);
+  }
+}
+
+function toggleBoundaries(){
+  if(!originalImageData) return;
+  boundariesShown = !boundariesShown;
+  const overlay = document.getElementById('canvas-boundary');
+  const btn = document.getElementById('boundary-toggle-btn');
+  if(boundariesShown){
+    drawBoundaryOverlay();
+    overlay.classList.remove('hidden');
+    btn.textContent = 'Hide color boundaries';
+  } else {
+    overlay.classList.add('hidden');
+    btn.textContent = 'Show color boundaries';
+  }
+}
+
+/* ---------------------------------------------------------
+   CONVERT-SCREEN FEEDBACK
+   Same strength-tuning as gallery feedback, plus a distinct
+   "still looks the same" signal — logged as a stronger
+   negative nudge than a normal "worse," since it means the
+   correction failed at the most basic level for this photo.
+--------------------------------------------------------- */
+function giveConvertFeedback(kind){
+  document.querySelectorAll('#convert-result .fb-btn').forEach(b=>{
+    b.classList.toggle('selected', b.dataset.fb === kind);
+  });
+
+  const STEP = 0.06;
+  const toast = document.getElementById('convert-fb-toast');
+
+  if(kind === 'better'){
+    profile.betterCount++;
+    profile.strength = Math.min(0.95, profile.strength + STEP*0.4);
+    toast.textContent = `Thanks — correction strength nudged up (now ${Math.round(profile.strength*100)}%).`;
+  } else if(kind === 'worse'){
+    profile.worseCount++;
+    profile.strength = Math.max(0.1, profile.strength - STEP);
+    toast.textContent = `Got it — correction strength eased back (now ${Math.round(profile.strength*100)}%).`;
+  } else if(kind === 'still-same'){
+    // Stronger negative signal than a normal "worse" — the correction
+    // didn't even create a perceivable difference for this person.
+    profile.worseCount++;
+    profile.strength = Math.max(0.1, profile.strength - STEP*2.2);
+    toast.textContent = `Noted — that's an important signal. Correction strength increased more sharply (now ${Math.round(profile.strength*100)}%). Try "Show color boundaries" to see the line and labels instead.`;
+  } else {
+    toast.textContent = `Noted, no change to your correction strength.`;
+  }
+
+  if(kind !== 'same'){
+    profile.feedbackCount++;
+    profile.hasTaken = true;
+  }
+  saveProfile(profile);
+  renderStrip();
+
+  // Re-render this photo at the new strength so the change is visible
+  if(loadedImage && kind !== 'same'){
+    const type = profile.hasTaken ? profile.type : 'red-green';
+    const ctx = displayCanvas.getContext('2d');
+    const clone = new ImageData(new Uint8ClampedArray(originalImageData.data), originalImageData.width, originalImageData.height);
+    correctedImageData = daltonizeImageData(clone, type, profile.strength);
+    const t = document.getElementById('blend-slider').value/100;
+    if(t >= 0.99){ ctx.putImageData(correctedImageData,0,0); }
+    renderShadeList(originalImageData, type, profile.strength);
+    if(boundariesShown) drawBoundaryOverlay();
+  }
+}
+
+function saveToGallery(){
+  if(!displayCanvas || !originalImageData || !correctedImageData) return;
+  const origCanvas = document.createElement('canvas');
+  origCanvas.width = originalImageData.width; origCanvas.height = originalImageData.height;
+  origCanvas.getContext('2d').putImageData(originalImageData,0,0);
+
+  const corrCanvas = document.createElement('canvas');
+  corrCanvas.width = correctedImageData.width; corrCanvas.height = correctedImageData.height;
+  corrCanvas.getContext('2d').putImageData(correctedImageData,0,0);
+
+  const entry = {
+    id: 'img_'+Date.now(),
+    date: new Date().toISOString(),
+    original: origCanvas.toDataURL('image/jpeg',0.7),
+    corrected: corrCanvas.toDataURL('image/jpeg',0.7),
+    feedback: null
+  };
+  profile.gallery.unshift(entry);
+  profile.gallery = profile.gallery.slice(0,40); // cap to keep localStorage light
+  saveProfile(profile);
+
+  const toast = document.getElementById('save-toast');
+  toast.textContent = 'Saved to your gallery — find it under Feedback.';
+  setTimeout(()=>{ if(toast.textContent.startsWith('Saved')) toast.textContent=''; }, 3000);
+}
+
+/* ===========================================================
+   SCREENING TEST
+   Each question shows one reference swatch. Four options:
+   one true match, two close "confusion" decoys (colors that
+   look near-identical to someone with that deficiency type),
+   and a fixed "Can't see a difference" option. A/B/C shuffle
+   position every time; "Can't see" always stays last.
+=========================================================== */
+const QUESTIONS = [
+  // red-green confusion pairs
+  {axis:'red-green', ref:'#C1473D', match:'#C1473D', decoys:['#A85C3D','#8A6B3D']},
+  {axis:'red-green', ref:'#5C7A5C', match:'#5C7A5C', decoys:['#7A6F3D','#8A5C4A']},
+  {axis:'red-green', ref:'#3FA34D', match:'#3FA34D', decoys:['#A37A3F','#B8593F']},
+  {axis:'red-green', ref:'#D9645A', match:'#D9645A', decoys:['#A6845A','#8FA661']},
+  {axis:'red-green', ref:'#7CA85C', match:'#7CA85C', decoys:['#A89A5C','#C1473D']},
+  {axis:'red-green', ref:'#B23B32', match:'#B23B32', decoys:['#7A5632','#5C7A3F']},
+  // blue-yellow confusion pairs
+  {axis:'blue-yellow', ref:'#3D5A80', match:'#3D5A80', decoys:['#3D7A6E','#5A6E3D']},
+  {axis:'blue-yellow', ref:'#D9B65C', match:'#D9B65C', decoys:['#8FA661','#5C9AA6']},
+  {axis:'blue-yellow', ref:'#C9A347', match:'#C9A347', decoys:['#47A38F','#477FA3']},
+  {axis:'blue-yellow', ref:'#4A6B96', match:'#4A6B96', decoys:['#4A966B','#966B4A']},
+];
+
+let testState = { index:0, answers:[], shuffledOptions:[] };
+
+function shuffle(arr){
+  const a = arr.slice();
+  for(let i=a.length-1;i>0;i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [a[i],a[j]] = [a[j],a[i]];
+  }
+  return a;
+}
+
+/* ---------------------------------------------------------
+   SELF-REPORT SURVEY
+   Asked once before each test run. Captures how the person
+   themselves describes their experience, which combines with
+   the color-matching results to classify colorblind vs
+   color-weak (see classifyVision below).
+   Each answer carries a 'weight' toward "fullColorblind" (1)
+   vs "colorWeak" (0) vs "neither" (handled separately).
+--------------------------------------------------------- */
+const SURVEY_QUESTIONS = [
+  {
+    text: "Have you been diagnosed with a color vision condition, or does it run in your family?",
+    options: [
+      {label:'Yes, diagnosed', weight:1},
+      {label:'Runs in my family', weight:0.7},
+      {label:'Not that I know of', weight:0},
+      {label:"Not sure", weight:0.3}
+    ]
+  },
+  {
+    text: "When colors are hard to tell apart, what usually happens?",
+    options: [
+      {label:'They look identical', weight:1},
+      {label:'They look dull or washed out', weight:0.4},
+      {label:'I can tell, just slowly', weight:0.2},
+      {label:"Doesn't really happen", weight:0}
+    ]
+  },
+  {
+    text: "How often do colors cause mix-ups in daily life (clothes, signals, charts)?",
+    options: [
+      {label:'Often', weight:0.9},
+      {label:'Sometimes', weight:0.5},
+      {label:'Rarely', weight:0.2},
+      {label:'Never', weight:0}
+    ]
+  }
+];
+
+let surveyState = { index:0, weights:[] };
+
+function renderSurveyQuestion(){
+  const total = SURVEY_QUESTIONS.length;
+  const i = surveyState.index;
+  const q = SURVEY_QUESTIONS[i];
+
+  document.getElementById('survey-progress').style.width = `${(i/total)*100}%`;
+  document.getElementById('survey-progress-label').textContent = `Question ${i+1} of ${total}`;
+  document.getElementById('survey-question').textContent = q.text;
+
+  const optsEl = document.getElementById('survey-options');
+  optsEl.innerHTML = '';
+  q.options.forEach(opt=>{
+    const btn = document.createElement('button');
+    btn.className = 'opt-btn';
+    btn.textContent = opt.label;
+    btn.onclick = ()=> answerSurvey(opt.weight);
+    optsEl.appendChild(btn);
+  });
+}
+
+function answerSurvey(weight){
+  surveyState.weights.push(weight);
+  if(surveyState.index < SURVEY_QUESTIONS.length-1){
+    surveyState.index++;
+    renderSurveyQuestion();
+  } else {
+    // survey done -> move into the color-matching questions
+    document.getElementById('test-survey-wrap').classList.add('hidden');
+    document.getElementById('test-run-wrap').classList.remove('hidden');
+    renderQuestion();
+  }
+}
+
+function surveyAverage(){
+  if(!surveyState.weights.length) return 0;
+  return surveyState.weights.reduce((a,b)=>a+b,0)/surveyState.weights.length;
+}
+
+function renderTestEntry(){
+  updateTestBadge();
+  document.getElementById('test-survey-wrap').classList.add('hidden');
+  document.getElementById('test-run-wrap').classList.add('hidden');
+  document.getElementById('test-result-wrap').classList.add('hidden');
+  document.getElementById('test-start-wrap').classList.remove('hidden');
+  document.getElementById('test-intro-hero').classList.remove('hidden');
+
+  const statusEl = document.getElementById('test-status');
+  if(isWeeklyNudgeDue()){
+    statusEl.innerHTML = `<div class="status-banner nudge" style="margin-bottom:14px;">
+      <span class="nudge-text">This is check-in <b>${profile.weeklyTestsTaken+1} of 3</b> — taking it now keeps your accuracy improving.</span>
+    </div>`;
+  } else if(profile.hasTaken){
+    const weeksLeft = 3 - profile.weeklyTestsTaken;
+    statusEl.innerHTML = `<div class="status-banner empty" style="margin-bottom:14px;">
+      ${weeksLeft>0 ? `${weeksLeft} weekly check-in${weeksLeft===1?'':'s'} remaining. ` : ''}You can also retake this anytime for sharper accuracy.
+    </div>`;
+  } else {
+    statusEl.innerHTML = '';
+  }
+}
+
+function beginTestRun(){
+  testState = { index:0, answers:[], shuffledOptions:[] };
+  surveyState = { index:0, weights:[] };
+  document.getElementById('test-start-wrap').classList.add('hidden');
+  document.getElementById('test-intro-hero').classList.add('hidden');
+  document.getElementById('test-status').innerHTML = '';
+  document.getElementById('test-survey-wrap').classList.remove('hidden');
+  renderSurveyQuestion();
+}
+
+function renderQuestion(){
+  const total = QUESTIONS.length;
+  const i = testState.index;
+  const q = QUESTIONS[i];
+
+  document.getElementById('test-progress').style.width = `${(i/total)*100}%`;
+  document.getElementById('test-progress-label').textContent = `Question ${i+1} of ${total}`;
+
+  document.getElementById('ref-swatch').style.background = q.ref;
+
+  // shuffle A/B/C (match + 2 decoys); "Can't see" always last/fixed
+  const shuffled = shuffle([
+    {color:q.match, isMatch:true},
+    {color:q.decoys[0], isMatch:false},
+    {color:q.decoys[1], isMatch:false}
+  ]);
+  testState.shuffledOptions = shuffled;
+
+  const optsEl = document.getElementById('plate-options');
+  optsEl.innerHTML = '';
+  shuffled.forEach((opt, idx)=>{
+    const btn = document.createElement('button');
+    btn.className = 'color-opt';
+    btn.style.background = opt.color;
+    btn.onclick = ()=> answerQuestion(idx);
+    optsEl.appendChild(btn);
+  });
+
+  const cantSeeBtn = document.createElement('button');
+  cantSeeBtn.className = 'color-opt cant-see';
+  cantSeeBtn.innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3l18 18M10.6 5.1A11 11 0 0 1 21 12c-.6 1.1-1.4 2.2-2.3 3.1M6.1 6.1C4.3 7.5 3 9.6 3 12c2.7 5 7 7 9 7 1 0 2-.2 3-.6"/></svg><span>Can't see</span>`;
+  cantSeeBtn.onclick = ()=> answerQuestion('cant-see');
+  optsEl.appendChild(cantSeeBtn);
+}
+
+function answerQuestion(choice){
+  const q = QUESTIONS[testState.index];
+  let correct, cantSee = false;
+  if(choice === 'cant-see'){
+    correct = false;
+    cantSee = true; // a true "can't perceive it" miss, distinct from picking the wrong shade
+  } else {
+    correct = testState.shuffledOptions[choice].isMatch;
+  }
+  testState.answers.push({ axis: q.axis, correct, cantSee });
+
+  if(testState.index < QUESTIONS.length-1){
+    testState.index++;
+    renderQuestion();
+  } else {
+    finishTest();
+  }
+}
+
+function classifyVision(missRate, cantSeeRate, surveyScore){
+  // cantSeeRate: fraction of MISSED questions where the person tapped
+  // "Can't see" rather than picking a wrong shade — a real signal of
+  // not perceiving the hue at all, vs. color-weak (perceives it, just
+  // picks the wrong/uncertain shade).
+  // surveyScore: 0..1 self-report leaning toward a real diagnosed/strong condition.
+  const combined = (cantSeeRate*0.45) + (surveyScore*0.35) + (missRate*0.20);
+  if(combined >= 0.55) return 'colorblind';
+  return 'color-weak';
+}
+
+function classLabel(cls){
+  if(cls === 'colorblind') return 'Likely colorblind — colors may look the same, not just hard to tell apart';
+  if(cls === 'color-weak') return 'Likely color-weak — colors are visible, just harder to distinguish';
+  return '';
+}
+
+function finishTest(){
+  const rg = testState.answers.filter(a=>a.axis==='red-green');
+  const by = testState.answers.filter(a=>a.axis==='blue-yellow');
+  const rgRate = rg.filter(a=>!a.correct).length/rg.length;
+  const byRate = by.filter(a=>!a.correct).length/by.length;
+
+  let type, severity, missRate;
+  if(rgRate === 0 && byRate === 0){ type='none'; severity='none'; missRate=0; }
+  else if(rgRate >= byRate){ type='red-green'; missRate=rgRate; }
+  else { type='blue-yellow'; missRate=byRate; }
+
+  if(type !== 'none'){
+    if(missRate <= 0.34) severity='mild';
+    else if(missRate <= 0.67) severity='moderate';
+    else severity='strong';
+  }
+  const strengthMap = {mild:0.35, moderate:0.6, strong:0.85, none:0};
+
+  // classification: only meaningful if a deficiency was actually detected
+  const allMisses = testState.answers.filter(a=>!a.correct);
+  const cantSeeRate = allMisses.length ? allMisses.filter(a=>a.cantSee).length/allMisses.length : 0;
+  const surveyScore = surveyAverage();
+  const visionClass = type === 'none' ? 'none' : classifyVision(missRate, cantSeeRate, surveyScore);
+
+  const wasNudgeDue = isWeeklyNudgeDue();
+  const isFirstEverTest = !profile.hasTaken;
+
+  profile.hasTaken = true;
+  profile.type = type;
+  profile.severity = severity;
+  profile.visionClass = visionClass;
+  // Blend rather than overwrite once we already have feedback-tuned strength,
+  // so a single retest doesn't erase prior feedback learning.
+  profile.strength = profile.feedbackCount > 0
+    ? (profile.strength*0.5 + strengthMap[severity]*0.5)
+    : strengthMap[severity];
+  profile.score = {rgMissed: rg.filter(a=>!a.correct).length, rgTotal:rg.length, byMissed: by.filter(a=>!a.correct).length, byTotal:by.length};
+  profile.testHistory.unshift({date:new Date().toISOString(), type, severity, visionClass});
+  profile.testHistory = profile.testHistory.slice(0,10);
+  profile.lastTestDate = new Date().toISOString();
+
+  if(isFirstEverTest){
+    scheduleNextWeekly();
+  } else if(wasNudgeDue){
+    profile.weeklyTestsTaken = Math.min(3, profile.weeklyTestsTaken+1);
+    if(profile.weeklyTestsTaken < 3) scheduleNextWeekly();
+  }
+
+  saveProfile(profile);
+  renderStrip();
+  updateTestBadge();
+
+  document.getElementById('result-type').textContent = typeLabel(type);
+  document.getElementById('result-severity').textContent = severityLabel(severity);
+  document.getElementById('result-class').textContent = classLabel(visionClass);
+  document.getElementById('test-run-wrap').classList.add('hidden');
+  document.getElementById('test-result-wrap').classList.remove('hidden');
+}
+
+/* ===========================================================
+   DALTONIZATION — color correction algorithm
+=========================================================== */
+function hexToRgb(hex){
+  const v = hex.replace('#','');
+  return { r: parseInt(v.substring(0,2),16), g: parseInt(v.substring(2,4),16), b: parseInt(v.substring(4,6),16) };
+}
+function rgbToHex(r,g,b){
+  const c = v => Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,'0');
+  return `#${c(r)}${c(g)}${c(b)}`;
+}
+function correctPixel(r,g,b,type,strength){
+  if(type === 'none' || strength <= 0) return [r,g,b];
+  if(type === 'red-green'){
+    const diff = r - g;
+    return [ r + diff*strength*0.5, g - diff*strength*0.35, b + Math.abs(diff)*strength*0.12 ];
+  } else {
+    const yellowness = (r+g)/2 - b;
+    return [ r + yellowness*strength*0.15, g + yellowness*strength*0.1, b - yellowness*strength*0.4 ];
+  }
+}
+function daltonizeHex(hex, type, strength){
+  const {r,g,b} = hexToRgb(hex);
+  const [nr,ng,nb] = correctPixel(r,g,b,type,strength);
+  return rgbToHex(nr,ng,nb);
+}
+function daltonizeImageData(imageData, type, strength){
+  const d = imageData.data;
+  for(let i=0;i<d.length;i+=4){
+    const [nr,ng,nb] = correctPixel(d[i],d[i+1],d[i+2],type,strength);
+    d[i]=Math.max(0,Math.min(255,nr)); d[i+1]=Math.max(0,Math.min(255,ng)); d[i+2]=Math.max(0,Math.min(255,nb));
+  }
+  return imageData;
+}
+
+const NAMED_SHADES = [
+  {name:'Black', r:0,g:0,b:0}, {name:'Charcoal', r:54,g:54,b:54},
+  {name:'Slate gray', r:91,g:100,b:114}, {name:'Silver', r:192,g:192,b:192},
+  {name:'White', r:255,g:255,b:255}, {name:'Crimson', r:194,g:36,b:50},
+  {name:'Brick red', r:165,g:53,b:44}, {name:'Burnt orange', r:191,g:97,b:34},
+  {name:'Amber', r:217,g:150,b:36}, {name:'Mustard yellow', r:201,g:174,b:48},
+  {name:'Pale yellow', r:240,g:225,b:150}, {name:'Olive', r:120,g:120,b:40},
+  {name:'Forest green', r:34,g:94,b:52}, {name:'Sage green', r:143,g:166,b:97},
+  {name:'Teal', r:38,g:122,b:122}, {name:'Sky blue', r:110,g:170,b:222},
+  {name:'Navy blue', r:30,g:55,b:95}, {name:'Slate blue', r:74,g:107,b:150},
+  {name:'Indigo', r:67,g:56,b:130}, {name:'Lavender', r:181,g:166,b:214},
+  {name:'Plum purple', r:110,g:60,b:110}, {name:'Magenta', r:190,g:50,b:130},
+  {name:'Blush pink', r:230,g:170,b:175}, {name:'Tan', r:200,g:170,b:130},
+  {name:'Chocolate brown', r:90,g:55,b:35}, {name:'Cream', r:250,g:240,b:220}
+];
+function nearestShadeName(r,g,b){
+  let best=null, bestDist=Infinity;
+  for(const s of NAMED_SHADES){
+    const dist=(r-s.r)**2+(g-s.g)**2+(b-s.b)**2;
+    if(dist<bestDist){bestDist=dist;best=s.name;}
+  }
+  return best;
+}
+
+function renderShadeList(imageData, type, strength){
+  const {data, width, height} = imageData;
+  const samples = [];
+  const cols=3, rows=2;
+  for(let ry=0; ry<rows; ry++){
+    for(let rx=0; rx<cols; rx++){
+      const px = Math.floor((rx+0.5)*width/cols);
+      const py = Math.floor((ry+0.5)*height/rows);
+      const idx = (py*width+px)*4;
+      samples.push({r:data[idx], g:data[idx+1], b:data[idx+2]});
+    }
+  }
+  const unique = [];
+  samples.forEach(s=>{
+    if(!unique.some(u=>Math.abs(u.r-s.r)<12 && Math.abs(u.g-s.g)<12 && Math.abs(u.b-s.b)<12)) unique.push(s);
+  });
+
+  const list = document.getElementById('shade-list');
+  list.innerHTML = '';
+  unique.slice(0,5).forEach(s=>{
+    const [cr,cg,cb] = correctPixel(s.r,s.g,s.b,type,strength);
+    const actualName = nearestShadeName(s.r,s.g,s.b);
+    const correctedName = nearestShadeName(cr,cg,cb);
+    const item = document.createElement('div');
+    item.className = 'shade-item';
+    item.innerHTML = `
+      <div class="dot" style="background:rgb(${s.r},${s.g},${s.b})"></div>
+      <div class="names">
+        <div class="actual">${actualName}</div>
+        <div class="corrected">Shifted to ${correctedName==actualName? 'the same shade' : correctedName.toLowerCase()}</div>
+      </div>
+      <div class="dot" style="background:rgb(${Math.round(cr)},${Math.round(cg)},${Math.round(cb)})"></div>
+    `;
+    list.appendChild(item);
+  });
+}
+
+/* ===========================================================
+   GALLERY (Image Feedback)
+=========================================================== */
+function renderGallery(){
+  const el = document.getElementById('gallery-content');
+  if(!profile.gallery.length){
+    el.innerHTML = `<div class="gallery-empty">
+      <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+      <p>Nothing saved yet. Convert a photo, then tap "Save to gallery" to revisit and rate it here.</p>
+    </div>`;
+    return;
+  }
+  const grid = document.createElement('div');
+  grid.className = 'gallery-grid';
+  profile.gallery.forEach(entry=>{
+    const item = document.createElement('div');
+    item.className = 'gallery-item';
+    item.onclick = ()=> openDetail(entry.id);
+    const pillLabel = entry.feedback === 'still-same' ? 'identical' : entry.feedback;
+    const pillHtml = entry.feedback ? `<span class="fb-pill ${entry.feedback}">${pillLabel}</span>` : '';
+    item.innerHTML = `<img src="${entry.corrected}" alt="Converted photo" />${pillHtml}`;
+    grid.appendChild(item);
+  });
+  el.innerHTML = '';
+  el.appendChild(grid);
+}
+
+let activeDetailId = null;
+
+function openDetail(id){
+  activeDetailId = id;
+  const entry = profile.gallery.find(g=>g.id===id);
+  if(!entry) return;
+  document.getElementById('detail-img').src = entry.corrected;
+  const d = new Date(entry.date);
+  document.getElementById('detail-meta').textContent = `Converted ${d.toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})}`;
+  document.querySelectorAll('#detail-feedback-row .fb-btn').forEach(b=>{
+    b.classList.toggle('selected', entry.feedback === b.dataset.fb);
+  });
+  document.getElementById('detail-fb-toast').textContent = '';
+  goTo('detail');
+}
+
+function giveDetailFeedback(kind){
+  const entry = profile.gallery.find(g=>g.id===activeDetailId);
+  if(!entry) return;
+
+  const prevFeedback = entry.feedback;
+  entry.feedback = kind;
+
+  document.querySelectorAll('#detail-feedback-row .fb-btn').forEach(b=>{
+    b.classList.toggle('selected', b.dataset.fb === kind);
+  });
+
+  // Only nudge strength if this is a NEW rating for this photo (avoid
+  // repeated nudging from re-tapping the same photo's feedback).
+  const STEP = 0.06;
+  if(prevFeedback !== kind){
+    if(kind === 'better'){
+      profile.betterCount++;
+      profile.strength = Math.min(0.95, profile.strength + STEP*0.4);
+    } else if(kind === 'worse'){
+      profile.worseCount++;
+      profile.strength = Math.max(0.1, profile.strength - STEP);
+    } else if(kind === 'still-same'){
+      // Stronger negative signal than a normal "worse" — same weighting
+      // as the Convert tab's equivalent option.
+      profile.worseCount++;
+      profile.strength = Math.max(0.1, profile.strength - STEP*2.2);
+    }
+    if(kind !== 'same'){
+      profile.feedbackCount++;
+      profile.hasTaken = true;
+    }
+  }
+  saveProfile(profile);
+  renderStrip();
+
+  const toast = document.getElementById('detail-fb-toast');
+  if(kind === 'better') toast.textContent = `Thanks — correction strength nudged up (now ${Math.round(profile.strength*100)}%).`;
+  else if(kind === 'worse') toast.textContent = `Got it — correction strength eased back (now ${Math.round(profile.strength*100)}%).`;
+  else if(kind === 'still-same') toast.textContent = `Noted — that's an important signal. Correction strength increased more sharply (now ${Math.round(profile.strength*100)}%).`;
+  else toast.textContent = `Noted, no change to your correction strength.`;
+}
+
+function deleteFromGallery(){
+  if(!confirm('Remove this photo from your gallery?')) return;
+  profile.gallery = profile.gallery.filter(g=>g.id!==activeDetailId);
+  saveProfile(profile);
+  goTo('gallery');
+}
+
+/* ===========================================================
+   PROFILE
+=========================================================== */
+function renderProfile(){
+  const el = document.getElementById('profile-content');
+  if(!profile.hasTaken){
+    el.innerHTML = `<div class="status-banner empty" style="margin-top:14px;">
+      You haven't taken the test yet. <a href="#" onclick="goTo('test');return false;" style="text-decoration:underline;font-weight:600;color:var(--ink);">Start it now</a>.
+    </div>`;
+    return;
+  }
+  const weeksLeft = Math.max(0, 3-profile.weeklyTestsTaken);
+  const classRow = profile.type !== 'none'
+    ? `<div class="profile-row"><span class="label">Classification</span><span class="value">${profile.visionClass === 'colorblind' ? 'Colorblind' : 'Color-weak'}</span></div>`
+    : '';
+  el.innerHTML = `
+    <div class="profile-row"><span class="label">Type</span><span class="value">${typeLabel(profile.type)}</span></div>
+    <div class="profile-row"><span class="label">Severity</span><span class="value">${severityLabel(profile.severity)}</span></div>
+    ${classRow}
+    <div class="profile-row"><span class="label">Correction strength</span><span class="value">${Math.round(profile.strength*100)}%</span></div>
+    <div class="profile-row"><span class="label">Weekly check-ins left</span><span class="value">${weeksLeft} of 3</span></div>
+    <div class="profile-row"><span class="label">Tests taken (total)</span><span class="value">${profile.testHistory.length}</span></div>
+    <div class="profile-row"><span class="label">Photos in gallery</span><span class="value">${profile.gallery.length}</span></div>
+    <div class="profile-row"><span class="label">Feedback given</span><span class="value">${profile.feedbackCount}</span></div>
+    <div class="profile-row"><span class="label">Marked "better" / "worse"</span><span class="value">${profile.betterCount} / ${profile.worseCount}</span></div>
+  `;
+}
+
+function resetProfile(){
+  if(!confirm('This clears your test results, weekly schedule, and entire gallery from this device. Continue?')) return;
+  profile = defaultProfile();
+  profile.onboarded = true; // don't re-show onboarding on a deliberate data reset
+  saveProfile(profile);
+  renderStrip();
+  goTo('convert');
+}
+
+/* ---------------------------------------------------------
+   init
+--------------------------------------------------------- */
+initOnboarding();
+renderStrip();
+renderConvertStatus();
+
+</script>
+</body>
+</html>
